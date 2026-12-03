@@ -1,5 +1,5 @@
 /* Beyond China: story page. Group 02, ISOM-575.
-   Two typefaces, three data colors, no decoration. */
+   Two typefaces, four data colors and gray, no decoration. */
 
 @font-face {
   font-family: "Source Serif 4";
@@ -52,8 +52,10 @@
   --china: #D55E00;    --china-text: #B34A00;    /* vermillion; text 5.2:1 */
   --vietnam: #0072B2;  --vietnam-text: #0072B2;  /* blue; 5.0:1 */
   --mexico: #009E73;   --mexico-text: #007A59;   /* bluish green; text 5.1:1 */
-  --taiwan: #CC79A7;   --taiwan-text: #993D8A;   /* reddish purple, the Okabe-Ito value; lighter than China so China stays strongest; text 5.9:1.
-                                                   validate_palette.js (dataviz skill): CVD worst pair Taiwan-Mexico deutan dE 7.6, legal because every country is labeled by name */
+  --taiwan: #A4448F;   --taiwan-text: #993D8A;   /* reddish purple: Okabe-Ito #CC79A7 darkened so it separates from the gray
+                                                   for red-green colorblind viewers (deutan dE vs gray 11.8 -> 26.3; vs Mexico 10.8;
+                                                   vs Vietnam 7.8, protan, legal because every country is labeled). Fill 5.4:1, text 5.9:1.
+                                                   Checked with the dataviz skill's validate_palette.js, gray included. */
   --rest: #BDBDBD;     --rest-pick: #8C8C8C;     /* everyone else; a darker gray for a picked gray supplier */
   --serif: "Source Serif 4", Georgia, serif;
   --sans: "Libre Franklin", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -89,7 +91,7 @@ noscript { position: fixed; left: 5vw; top: 45vh; font: 20px Georgia, serif; col
 .kicker { font-size: 18px; fill: var(--ink-2); }
 .kicker .count { font-weight: 600; }
 .headline { font-family: var(--serif); font-weight: 600; font-size: 35px; letter-spacing: -0.003em; }
-.dek { font-size: 19px; fill: var(--ink-2); }
+.dek { font-size: 21px; fill: var(--ink-2); }
 .source { font-size: 18px; fill: var(--ink-2); }
 
 .nav { cursor: pointer; outline: none; }
@@ -104,7 +106,7 @@ noscript { position: fixed; left: 5vw; top: 45vh; font: 20px Georgia, serif; col
 /* shared marks */
 .rule { stroke: var(--rule); stroke-width: 1; fill: none; shape-rendering: crispEdges; }
 .leader { stroke: #8C8C8C; stroke-width: 1; fill: none; }
-.note { font-size: 18px; fill: var(--ink-2); }
+.note { font-size: 20px; fill: var(--ink-2); }
 .strong { font-weight: 600; }
 .axis { font-size: 18px; fill: var(--ink-2); }
 .halo { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
@@ -115,12 +117,12 @@ noscript { position: fixed; left: 5vw; top: 45vh; font: 20px Georgia, serif; col
 /* D1 */
 .d1-name { font-size: 18px; fill: var(--ink); }
 .d1-count { font-size: 30px; font-weight: 600; }
-.d1-year { font-family: var(--serif); font-weight: 600; font-size: 104px; letter-spacing: -0.01em; fill: var(--rest); }
+.d1-year { font-family: var(--serif); font-weight: 600; font-size: 104px; letter-spacing: -0.01em; fill: #8C8C8C; } /* 3.2:1, large text */
 .d1-line { font-family: var(--serif); font-size: 30px; }
-.d1-ghost { fill: none; stroke: var(--china); stroke-width: 1; }
+.d1-ghost { fill: none; stroke: var(--china-text); stroke-width: 2; } /* 5.2:1 */
 
 /* ribbon */
-.rb-label { font-size: 18px; }
+.rb-label { font-size: 19px; }
 .rb-label .v { font-weight: 600; }
 .rb-detail { font-size: 18px; font-weight: 600; }
 .ribbon { cursor: default; }
@@ -128,10 +130,12 @@ noscript { position: fixed; left: 5vw; top: 45vh; font: 20px Georgia, serif; col
 /* D2 */
 .d2-cat { font-size: 20px; }
 .d2-sub { font-size: 18px; fill: var(--ink-2); }
-.d2-val { font-size: 18px; fill: var(--ink-2); }
+.d2-val { font-size: 20px; fill: var(--ink-2); }
 .d2-val.now { fill: var(--ink); font-weight: 600; }
 .d2-caption { font-family: var(--serif); font-size: 23px; }
-.d2-ghost { fill: var(--taiwan); fill-opacity: 0.18; stroke: var(--taiwan-text); stroke-width: 1; }
+.d2-ghost { fill: none; stroke: var(--taiwan-text); stroke-width: 1.5; stroke-dasharray: 4 3; }
+/* Taiwan in its earlier year: a pale tint of its own color with a thin outline, never the everyone-else gray */
+.tw-early { fill: var(--taiwan); fill-opacity: 0.3; stroke: var(--taiwan); stroke-width: 1; }
 
 /* D4 */
 .tab { cursor: pointer; outline: none; }
@@ -141,7 +145,7 @@ noscript { position: fixed; left: 5vw; top: 45vh; font: 20px Georgia, serif; col
 .tab:hover text, .tab:focus-visible text { fill: var(--ink); }
 .tab.on text { fill: var(--ink); font-weight: 600; }
 .tab.on .under { stroke: var(--ink); stroke-width: 2; }
-.d4-end { font-size: 18px; fill: var(--ink-2); }
+.d4-end { font-size: 20px; fill: var(--ink-2); }
 .d4-end.china { fill: var(--ink); font-weight: 600; }
 .d4-read { font-size: 18px; fill: var(--ink); }
 
@@ -156,31 +160,32 @@ noscript { position: fixed; left: 5vw; top: 45vh; font: 20px Georgia, serif; col
 .prog .sq.done { fill: #8C8C8C; }
 .prog .sq.on { fill: var(--ink); }
 .prog .cell:hover .sq, .prog .cell:focus-visible .sq { stroke: var(--ink); stroke-width: 1; }
-.hint { font-size: 16px; fill: var(--ink-2); }
+.hint { font-size: 18px; fill: var(--ink-2); }
 
 /* policy dates: thin, gray, timing only */
 .policy-line { stroke: #8C8C8C; stroke-width: 1; stroke-dasharray: 2 3; fill: none; shape-rendering: crispEdges; }
-.policy-label { font-size: 16px; fill: var(--ink-2); }
+.policy-label { font-size: 18px; fill: var(--ink-2); }
 
 /* WHY */
 .why-share { font-family: var(--num); font-size: 18px; fill: var(--ink-2); }
 .why-share.strong { fill: var(--ink); font-weight: 600; }
-.why-lab { font-size: 18px; fill: var(--ink); }
+.why-share.muted, .why-share.strong.muted { fill: var(--ink-2); font-weight: 400; }
+.why-lab { font-size: 20px; fill: var(--ink); }
 .why-lab .v { font-family: var(--num); fill: var(--ink-2); }
 .why-cap { font-family: var(--serif); font-size: 21px; }
 .layer.why .hit { cursor: default; }
 
 /* D2 context and outside estimate */
-.d2-ctx { font-size: 18px; fill: var(--ink-2); }
+.d2-ctx { font-size: 20px; fill: var(--ink-2); }
 
 /* CLOSE */
 .cl-name { font-size: 20px; font-weight: 600; }
-.cl-bar-label { font-size: 18px; fill: var(--ink-2); }
+.cl-bar-label { font-size: 20px; fill: var(--ink-2); }
 .cl-track { fill: var(--rule); fill-opacity: 0.38; }
-.cl-ghost { stroke: var(--china); stroke-width: 1; fill: none; }
-.cl-val { font-family: var(--num); font-size: 18px; font-weight: 600; }
+.cl-ghost { stroke: var(--china-text); stroke-width: 2; fill: none; }
+.cl-val { font-family: var(--num); font-size: 20px; font-weight: 600; }
 .cl-val.soft { font-weight: 400; fill: var(--ink-2); }
-.cl-read { font-family: var(--serif); font-size: 21px; }
+.cl-read { font-family: var(--serif); font-size: 24px; }
 .policy-label .pd { font-weight: 600; fill: var(--ink-2); }
 
 /* country names inside labels keep the label's weight */
@@ -188,12 +193,13 @@ noscript { position: fixed; left: 5vw; top: 45vh; font: 20px Georgia, serif; col
 .rb-label .rk { fill: var(--ink-2); }
 .d4-end .v { fill: var(--ink-2); }
 .d4-end.china .v { fill: var(--ink); }
-.cmp-line { stroke-width: 2; stroke-opacity: 0.85; }
+.cmp-line { stroke-width: 2.5; }
+.month-dot { fill: var(--paper); stroke: var(--china); stroke-width: 1.5; }
 
 /* LEAD */
 .lead-name { font-size: 20px; }
-.lead-end { font-size: 18px; font-weight: 600; }
+.lead-end { font-size: 20px; font-weight: 600; }
 .lead-end .v { fill: var(--ink); }
-.lead-year { font-family: var(--serif); font-weight: 600; font-size: 44px; fill: var(--rest); }
+.lead-year { font-family: var(--serif); font-weight: 600; font-size: 44px; fill: #8C8C8C; }
 .lead-cell rect.unrevealed { stroke: var(--rule); stroke-width: 1; }
 .lead-cell { cursor: default; }

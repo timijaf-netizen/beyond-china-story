@@ -143,20 +143,6 @@
     return items;
   }
 
-  /* count a number up to its registry label. The last frame is always the label string itself,
-     so the resting value is exactly what data.js says. */
-  function countTo(sel, fromV, label, dur, delay) {
-    var to = parseFloat(label), suffix = label.replace(/^[\d.]+/, "");
-    var dp = (label.split(".")[1] || "").replace(/\D.*$/, "").length;
-    sel.text((fromV === null ? to : fromV).toFixed(dp) + suffix);
-    sel.transition().duration(dur).delay(delay || 0).ease(EASE)
-      .tween("text", function () {
-        var node = this, i = d3.interpolateNumber(fromV === null ? to : fromV, to);
-        return function (t) { node.textContent = t < 1 ? i(t).toFixed(dp) + suffix : label; };
-      })
-      .on("end interrupt", function () { this.textContent = label; });
-  }
-
   /* ------------------------------------------------------------------
      page furniture: kicker, headline, dek, source, progress, Back / Next
      ------------------------------------------------------------------ */
@@ -170,7 +156,7 @@
   /* progress: one small square per step, grouped by section, an echo of the 100 squares */
   var prog = chrome.append("g").attr("class", "prog");
   var hint = chrome.append("text").attr("class", "hint").attr("y", 52).attr("text-anchor", "end")
-    .text("Arrow keys, space or click");
+    .text("Arrow keys or space");
   function buildProgress(xRight) {
     var SQ = 9, GAP = 5, SEC = 13, xs = [], x = 0;
     S.steps.forEach(function (st, i) {
@@ -178,7 +164,8 @@
       xs.push(x); x += SQ;
     });
     var x0 = xRight - x;
-    var cell = prog.selectAll("g").data(S.steps).join("g").attr("class", "cell").attr("role", "button").attr("tabindex", 0)
+    /* out of the tab order, so a stray Tab and Enter during the talk cannot jump the show */
+    var cell = prog.selectAll("g").data(S.steps).join("g").attr("class", "cell").attr("role", "button").attr("tabindex", -1)
       .attr("aria-label", function (st, i) { return "Go to step " + (i + 1) + ": " + st.name; });
     cell.append("rect").attr("class", "hit").attr("x", function (st, i) { return x0 + xs[i] - 3; }).attr("y", 28)
       .attr("width", SQ + 6).attr("height", 30);
@@ -316,8 +303,6 @@
     labels.filter(function (o) { return o.name === "China"; }).select(".d1-name").classed("strong", true);
 
     var yearText = g.append("text").attr("class", "d1-year").attr("x", gx(2) - 5).attr("y", 300);
-    var line = g.append("text").attr("class", "d1-line").attr("x", gx(2)).attr("y", 352).attr("opacity", 0);
-    lines(line, d.line, 40);
 
     function place(yi, dur, stagger) {
       var st = states[yi], yr = d.years[yi];
@@ -348,43 +333,41 @@
       yearText.text(yr);
     }
 
-    function closing(on, instant) {
-      var t = instant ? 0 : 500;
+    function closing(on, instant, delay) {
+      var t = instant ? 0 : 400;
       var top = topOf(d.china_start);
       ghost.attr("x", gx(0) - 6).attr("y", top - 6).attr("width", colW + 12).attr("height", BASE - top + 12);
       ghostTag.attr("x", gx(0) - 6).attr("y", top - 16).text(d.labels[d.years[0]][names[0]] + " in " + d.years[0]);
-      [ghost, ghostTag, line].forEach(function (s) { s.interrupt(); });
-      ghost.transition().duration(t).ease(EASE).attr("opacity", on ? 0.75 : 0);
-      ghostTag.transition().duration(t).ease(EASE).attr("opacity", on ? 1 : 0);
-      line.transition().duration(t).ease(EASE).attr("opacity", on ? 1 : 0);
+      [ghost, ghostTag].forEach(function (s) { s.interrupt(); });
+      ghost.transition().duration(t).delay(delay || 0).ease(EASE).attr("opacity", on ? 1 : 0);
+      ghostTag.transition().duration(t).delay(delay || 0).ease(EASE).attr("opacity", on ? 1 : 0);
     }
 
-    /* 2017 to 2025, one year every 170 ms: about 1.4 s for the whole run */
-    var TICK = 170;
+    /* 2017 to 2025, one year every 135 ms (about 1.1 s), then the 2017 outline: about 1.6 s */
+    var TICK = 135;
     function run(token) {
       var yi = 0, last = d.years.length - 1;
       function tick() {
         if (token !== state.token) return;
         yi += 1;
-        place(yi, 160, 4);
+        place(yi, 130, 3);
         if (yi < last) d3.timeout(tick, TICK);
       }
       snap(0);
       d3.timeout(tick, 60);
-      return 60 + last * TICK + 120;
+      return 60 + last * TICK;
     }
 
     return {
       enter: function (stepId, from, token, end) {
         var last = d.years.length - 1;
         if (stepId === "d1-2017") { snap(0); closing(false, true); return 0; }
-        if (stepId === "d1-run") {
-          closing(false, true);
-          if (end) { snap(last); return 0; }
-          return run(token);
-        }
-        snap(last); closing(true, end);
-        return end ? 0 : 500;
+        /* d1-2025: the year-by-year run is this step's entrance, then the 2017 outline appears */
+        if (end) { snap(last); closing(true, true); return 0; }
+        closing(false, true);
+        var t = run(token);
+        closing(true, false, t);
+        return t + 400;
       }
     };
   })();
@@ -464,9 +447,8 @@
         if (changedCol) {
           var flip = col.filter(function (c) { return c.changed; }).select("rect");
           flip.classed("unrevealed", true).attr("fill", PAPER);
-          flip.transition().delay(t + FADE + WAIT).duration(HALF).ease(EASE).attr("transform", "scale(0,1)")
-            .on("end", function (c) { d3.select(this).classed("unrevealed", false).attr("fill", fillOf(c.who)); })
-            .transition().duration(HALF).ease(EASE).attr("transform", "scale(1,1)");
+          flip.transition().delay(t + FADE + WAIT).duration(2 * HALF).ease(EASE).attr("fill", function (c) { return fillOf(c.who); })
+            .on("end", function () { d3.select(this).classed("unrevealed", false); });
           t += FADE + WAIT + 2 * HALF;
         }
       });
@@ -567,7 +549,7 @@
     function endState() {
       halt(g.selectAll("*"));
       bars.each(function (yr, i) { setBar(d3.select(this), i, d.china[i], d.total[i]); });
-      shares.text(function (v) { return v; });
+      shares.text(function (v) { return v; }).classed("muted", false);
       lastLabels.attr("opacity", 1); tot1.attr("opacity", 1); was.attr("opacity", 0);
     }
 
@@ -585,7 +567,10 @@
         .attr("y", y(d.china[n - 1])).attr("height", BASE - y(d.china[n - 1]));
       lastBar.select("rect:nth-child(1)").transition().delay(DELAY).duration(DUR).ease(EASE)
         .attr("y", y(d.total[n - 1])).attr("height", Math.max(0, y(d.china[n - 1]) - y(d.total[n - 1]) - 2));
-      countTo(shares.filter(function (v, i) { return i === n - 1; }), parseFloat(d.share[n - 2]), d.share[n - 1], DUR, DELAY);
+      var lastShare = shares.filter(function (v, i) { return i === n - 1; });
+      lastShare.classed("muted", true).text(d.share[n - 2])
+        .transition().delay(DELAY + DUR).duration(0)
+        .on("start", function () { d3.select(this).classed("muted", false).text(d.share[n - 1]); });
       lastLabels.transition().delay(DELAY + DUR - 200).duration(400).ease(EASE).attr("opacity", 1);
       tot1.transition().delay(DELAY + DUR - 200).duration(400).ease(EASE).attr("opacity", 1);
       return DELAY + DUR + 200;
@@ -726,7 +711,7 @@
   var D2 = (function () {
     var g = layers.d2, d = S.d2;
     var BX = 412, BW = 620, BAR = 19, GAP = 3, ROW0 = 226, PITCH = 66;
-    var PROW0 = 328, PPITCH = 72;
+    var PROW0 = 324, PPITCH = 78;
     var TW = HUE.Taiwan.fill;
     var maxV = d3.max(d.cats, function (c) { return Math.max(c.v0, c.v1); });
     var x = d3.scaleLinear().domain([0, maxV]).range([0, BW]);
@@ -744,7 +729,7 @@
     rows.append("text").attr("class", "d2-cat").attr("x", LEFT).attr("y", 16).text(function (c) { return c.name; })
       .classed("strong", function (c) { return c.focus; });
     rows.append("text").attr("class", "d2-sub").attr("x", LEFT).attr("y", 39).text(function (c) { return c.hs; });
-    rows.append("rect").attr("class", "b0").attr("x", BX).attr("y", 0).attr("height", BAR).attr("fill", GRAY)
+    rows.append("rect").attr("class", "b0 tw-early").attr("x", BX).attr("y", 0).attr("height", BAR)
       .attr("width", function (c) { return Math.max(1, x(c.v0)); })
       .append("title").text(function (c) { return c.name + ", " + d.year0 + ": " + c.l0; });
     rows.append("rect").attr("class", "b1").attr("x", BX).attr("y", BAR + GAP).attr("height", BAR).attr("fill", TW)
@@ -784,14 +769,14 @@
       .text(function (s) { return s.p.code || s.p.note; });
     prow.filter(function (s) { return s.p.code && s.p.note; }).append("text").attr("class", "d2-sub")
       .attr("x", LEFT).attr("y", 61).text(function (s) { return s.p.note; });
-    var p0 = prow.append("rect").attr("x", BX).attr("y", 0).attr("height", BAR).attr("fill", GRAY);
+    var p0 = prow.append("rect").attr("class", "tw-early").attr("x", BX).attr("y", 0).attr("height", BAR);
     p0.append("title").text(function (s) { return s.p.name + ", " + d.part_year0 + ": " + s.p.l0; });
     prow.append("text").attr("class", "d2-val").attr("y", BAR - 3)
       .attr("x", function (s) { return BX + x(s.p.v0) + 10; })
-      .text(function (s, i) { return i === 0 ? d.part_year0 + ": " + s.p.l0 : s.p.l0; });
+      .text(function (s) { return d.part_year0 + ": " + s.p.l0; });
     prow.append("text").attr("class", "d2-val now").attr("y", 2 * BAR + GAP - 3)
       .attr("x", function (s) { return BX + s.w + 10; })
-      .text(function (s, i) { return i === 0 ? d.part_year1 + ": " + s.p.l1 : s.p.l1; });
+      .text(function (s) { return d.part_year1 + ": " + s.p.l1; });
     var total = parts.append("text").attr("class", "d2-val").attr("x", BX).attr("y", rowY(focusIndex) + 2 * BAR + GAP + 26);
     colorText(total, "Machinery from Taiwan: " + d.total0 + " in " + d.part_year0 + ", " + d.total1 + " in " + d.part_year1 + ".");
     var right = parts.append("g");
@@ -801,7 +786,7 @@
     function layout() {
       if (laid) return; laid = true;
       wrap(share, d.share_note, RIGHT - NX, 25);
-      var CX = 790, cy = prowY(1) + 4;
+      var CX = 800, cy = prowY(1) + 4;
       d.caption.forEach(function (sentence) {
         var t = right.append("text").attr("class", "d2-caption").attr("x", CX).attr("y", cy);
         cy += wrap(t, sentence, RIGHT - CX, 30) * 30 + 10;
@@ -906,7 +891,7 @@
      ================================================================== */
   var D4 = (function () {
     var g = layers.d4, d = S.d4;
-    var PX0 = 118, PX1 = 1040, PY0 = 268, PY1 = 606;
+    var PX0 = 118, PX1 = 1040, PY0 = 318, PY1 = 606;
     var n = d.months.length;
     var x = d3.scaleLinear().domain([0, n - 1]).range([PX0, PX1]);
     var y = d3.scaleLinear().range([PY1, PY0]);
@@ -917,12 +902,12 @@
       .attr("aria-label", function (c) { return "Show " + c.label; });
     tab.each(function (c) {
       var s = d3.select(this);
-      var t = s.append("text").attr("x", tx).attr("y", 222).text(c.label);
+      var t = s.append("text").attr("x", tx).attr("y", 240).text(c.label);
       t.style("font-weight", 600);
       var w = t.node().getComputedTextLength();
       t.style("font-weight", null);
-      s.append("line").attr("class", "under").attr("x1", tx).attr("x2", tx + w).attr("y1", 230).attr("y2", 230);
-      s.append("rect").attr("class", "hit").attr("x", tx - 8).attr("y", 198).attr("width", w + 16).attr("height", 40);
+      s.append("line").attr("class", "under").attr("x1", tx).attr("x2", tx + w).attr("y1", 248).attr("y2", 248);
+      s.append("rect").attr("class", "hit").attr("x", tx - 8).attr("y", 216).attr("width", w + 16).attr("height", 40);
       tx += w + 22;
     });
     tab.on("click", function (ev, c) { setCat(d.cats.indexOf(c), true); })
@@ -952,10 +937,27 @@
         var dim = new Date(e.year, e.month, 0).getDate();
         return { e: e, x: x(mi + (e.day - 1) / dim), ok: mi >= 0 };
       }).filter(function (o) { return o.ok; });
-      marks.forEach(function (o) {
-        o.line = policy.append("line").attr("class", "policy-line").attr("x1", o.x).attr("x2", o.x).attr("y1", PY0).attr("y2", PY1);
+      /* one-line labels in a strip above the plot, where no data line can cross them. Right to left:
+         each label takes the lowest row where it fits and where no lower label sits across its line. */
+      var rows = [], ROW0 = PY0 - 14, ROWSTEP = -24;
+      marks.sort(function (a, b) { return b.x - a.x; }).forEach(function (o) {
+        var t = policy.append("text").attr("class", "policy-label").text(o.e.label);
+        var w = t.node().getComputedTextLength();
+        var start = o.x + 6 + w <= RIGHT;
+        var a = start ? o.x + 6 : o.x - 6 - w, b = a + w, r = 0;
+        function blocked(rr) {
+          if (rows[rr] && rows[rr].some(function (iv) { return a < iv[1] + 18 && b > iv[0] - 18; })) return true;
+          for (var k = 0; k < rr; k++) if (rows[k] && rows[k].some(function (iv) { return o.x > iv[0] - 6 && o.x < iv[1] + 6; })) return true;
+          return false;
+        }
+        while (blocked(r)) r++;
+        (rows[r] = rows[r] || []).push([a, b]);
+        o.ly = ROW0 + r * ROWSTEP;
+        t.attr("x", start ? o.x + 6 : o.x - 6).attr("text-anchor", start ? "start" : "end").attr("y", o.ly);
+        o.t = t;
+        o.line = policy.insert("line", ":first-child").attr("class", "policy-line")
+          .attr("x1", o.x).attr("x2", o.x).attr("y1", o.ly - 14).attr("y2", PY1);
       });
-      layMarkers(policy, marks, PX1 + 16, PY1 - 12, -48);
     }
 
     var lineGen = d3.line().defined(function (v) { return v !== null; })
@@ -965,16 +967,19 @@
     var otherPaths = g.append("g").selectAll("path").data(d.cats[0].others).join("path").attr("class", "cmp-line")
       .attr("fill", "none").attr("stroke", function (o) { return fillOf(o.name); })
       .attr("stroke-linejoin", "round");
-    var dots = g.append("g").selectAll("circle").data(d3.range(n)).join("circle")
-      .attr("r", 3.5).attr("fill", HUE.China.fill).attr("opacity", 0.32).attr("cx", function (i) { return x(i); });
-    var chinaPath = g.append("path").attr("fill", "none").attr("stroke", HUE.China.fill).attr("stroke-width", 3.5)
+    /* single months: small hollow rings in China's color, readable without competing with the line */
+    var DOT_OP = 1;
+    var dots = g.append("g").selectAll("circle").data(d3.range(n)).join("circle").attr("class", "month-dot")
+      .attr("r", 3.5).attr("opacity", DOT_OP).attr("cx", function (i) { return x(i); });
+    var chinaPath = g.append("path").attr("fill", "none").attr("stroke", HUE.China.fill).attr("stroke-width", 4)
       .attr("stroke-linejoin", "round").attr("stroke-linecap", "round");
     var endDot = g.append("circle").attr("r", 5.5).attr("fill", HUE.China.fill).attr("stroke", PAPER).attr("stroke-width", 2)
       .attr("cx", x(n - 1));
     var ends = g.append("g");
 
     var hair = g.append("line").attr("class", "leader").attr("y1", PY0).attr("y2", PY1).attr("opacity", 0);
-    var read = g.append("text").attr("class", "d4-read halo").attr("y", PY0 - 8).attr("opacity", 0);
+    var read = g.append("text").attr("class", "d4-read halo").attr("y", PY0 + 20).attr("opacity", 0);
+    g.append("text").attr("class", "axis").attr("x", PX1 + 24).attr("y", PY1 + 28).text("to " + d.latest_short);
     g.append("rect").attr("x", PX0 - 10).attr("y", PY0).attr("width", PX1 - PX0 + 20).attr("height", PY1 - PY0)
       .attr("fill", "transparent")
       .on("mousemove", function (ev) {
@@ -1043,7 +1048,7 @@
     /* the end state of the entrance: lines whole, dots, markers and labels shown */
     function finishDraw() {
       [chinaPath, otherPaths].forEach(function (p) { p.interrupt("draw").attr("stroke-dasharray", null).attr("stroke-dashoffset", null); });
-      endDot.interrupt("draw"); dots.interrupt("draw").attr("opacity", 0.32);
+      endDot.interrupt("draw"); dots.interrupt("draw").attr("opacity", DOT_OP);
       policy.selectAll("*").interrupt("draw").attr("opacity", 1);
       ends.interrupt("draw").attr("opacity", 1);
     }
@@ -1068,7 +1073,7 @@
         .attrTween("cx", function () { return function (t) { return path.getPointAtLength(t * PL).x; }; })
         .attrTween("cy", function () { return function (t) { return path.getPointAtLength(t * PL).y; }; })
         .on("end", function () { endDot.attr("cx", x(n - 1)).attr("cy", y(c.china_avg[n - 1])); });
-      dots.attr("opacity", 0).transition("draw").delay(function (i) { return untilX(x(i)); }).duration(250).attr("opacity", 0.32);
+      dots.attr("opacity", 0).transition("draw").delay(function (i) { return untilX(x(i)); }).duration(250).attr("opacity", DOT_OP);
       marks.forEach(function (o) {
         o.line.attr("opacity", 0).transition("draw").delay(untilX(o.x)).duration(300).ease(EASE).attr("opacity", 1);
         o.t.attr("opacity", 0).transition("draw").delay(untilX(o.x)).duration(300).ease(EASE).attr("opacity", 1);
@@ -1094,7 +1099,7 @@
      ================================================================== */
   var Close = (function () {
     var g = layers.close, d = S.close;
-    var ROW0 = 252, PITCH = 132, BL = 340, BX = 612, BWID = 220, BAR = 18, BP = 30, RX = 880;
+    var ROW0 = 252, PITCH = 132, BL = 336, BX = 632, BWID = 210, BAR = 18, BP = 30, RX = 880;
     var x = d3.scaleLinear().domain([0, 1]).range([0, BWID]);
     var rows = g.selectAll("g.cl-row").data(d.rows).join("g").attr("class", "cl-row")
       .attr("transform", function (r, i) { return "translate(0," + (ROW0 + i * PITCH) + ")"; });
@@ -1143,15 +1148,17 @@
       pieces.attr("x", px).attr("width", pw);
       vals.attr("opacity", 1); reads.attr("opacity", 1);
     }
-    /* bars grow from zero, then each row's reading fades in, row by row */
+    /* the only bar that moves is the only change on this screen: China's share of toys,
+       games and sports goods shrinking from its 2024 value (the outline) to 2025 */
     function play() {
       endState();
-      pieces.attr("x", BX).attr("width", 0)
-        .transition().delay(function (p) { return p.b.row * 150; }).duration(650).ease(EASE)
-        .attr("x", px).attr("width", pw);
-      vals.attr("opacity", 0).transition().delay(function (b) { return b.row * 150 + 450; }).duration(300).ease(EASE).attr("opacity", 1);
-      reads.attr("opacity", 0).transition().delay(function (r, i) { return 250 + i * 150; }).duration(500).ease(EASE).attr("opacity", 1);
-      return 2 * 150 + 750;
+      var mover = pieces.filter(function (p) { return p.who === "China" && !p.ghost; });
+      var ghostP = pieces.filter(function (p) { return p.who === "China" && p.ghost; }).datum();
+      if (mover.empty() || !ghostP) return 0;
+      var mv = vals.filter(function (b) { return b === mover.datum().b; });
+      mover.attr("width", pw(ghostP)).transition().delay(250).duration(700).ease(EASE).attr("width", pw);
+      mv.attr("opacity", 0).transition().delay(850).duration(250).ease(EASE).attr("opacity", 1);
+      return 1100;
     }
 
     return {
@@ -1169,7 +1176,28 @@
     var dur = charts[st.chart].enter(st.id, from, state.token, end) || 0;
     playUntil = end ? 0 : Date.now() + dur;
     svg.attr("data-playing", end || !dur ? null : "1");
-    if (!end && dur) window.setTimeout(clearPlaying, dur + 20);
+    if (!end && dur) {
+      /* safety net: if the browser stops painting (a covered window or hidden tab freezes animation
+         frames), transitions stall mid-way. Once the entrance time has passed, set the step's end
+         state directly, so the page can never rest on an in-between frame. When the entrance ran
+         normally this redraws the same end state and nothing visibly changes. */
+      var tok = state.token;
+      window.setTimeout(function () {
+        if (tok === state.token) settle(st, from);
+        clearPlaying();
+      }, dur + 150);
+    }
+  }
+  function settle(st, from) {
+    state.token += 1;           /* stops any timer chain still waiting on a frame (the squares run) */
+    halt(layers[st.chart].selectAll("*"));
+    Object.keys(layers).forEach(function (k) {
+      layers[k].interrupt("layer");
+      if (k === st.chart) layers[k].style("display", null).attr("opacity", 1);
+      else layers[k].attr("opacity", 0).style("display", "none");
+    });
+    words.interrupt().attr("opacity", 1);
+    charts[st.chart].enter(st.id, from, state.token, true);
   }
   /* data-playing marks a running entrance (for tests); cleared once the entrance time has passed */
   function clearPlaying() {
@@ -1186,7 +1214,7 @@
     var st = S.steps[i];
     if (from) state.moved = true;
     setChrome(i, null, !!from && !instant && !STATIC);
-    hint.interrupt().transition().duration(ms(300)).attr("opacity", i === 0 && !state.moved ? 1 : 0);
+    hint.interrupt().attr("opacity", i === 0 && !state.moved ? 1 : 0);
     showLayer(st.chart, !from || from.chart === st.chart || instant);
     state.from = instant || !from ? null : from.id;
     begin(st, state.from, !!instant);
@@ -1221,7 +1249,12 @@
     var key = h.toLowerCase();
     state.highlight = null; state.miss = null;
     /* #step-<id> opens any step directly, for rehearsal and screenshots */
-    if (key.indexOf("step-") === 0 && indexOfStep(key.slice(5)) >= 0) { go(indexOfStep(key.slice(5)), true); return true; }
+    if (key.indexOf("step-") === 0) {
+      go(Math.max(0, indexOfStep(key.slice(5))), true);
+      /* ?play=1 plays the step's entrance after a #step- link (rehearsal, and motion tests) */
+      if (/[?&]play=1(&|$)/.test(window.location.search || "")) replay();
+      return true;
+    }
     if (key === "taiwan") { go(indexOfStep("d2-cats"), true); return true; }
     var hit = S.ribbon.partners.filter(function (p) { return p.name.toLowerCase() === key; })[0];
     if (hit) state.highlight = hit.name; else state.miss = h;
@@ -1244,6 +1277,7 @@
     else if (k === "ArrowLeft" || k === "PageUp") { ev.preventDefault(); back(); }
     else if (k === "r" || k === "R") { ev.preventDefault(); replay(); }
     else if (k === "Home") { ev.preventDefault(); state.highlight = null; state.miss = null; go(0); }
+    else if (k === "End") { ev.preventDefault(); go(S.steps.length - 1); }
     else if (S.steps[state.step].chart === "d4" && /^[1-9]$/.test(k) && Number(k) <= D4.count) {
       ev.preventDefault(); D4.setCat(Number(k) - 1, true);
     }
