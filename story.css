@@ -45,9 +45,16 @@
   --ink: #1A1A1A;
   --ink-2: #5C5C5C;
   --rule: #D9D9D9;
-  --china: #D55E00;
-  --blue: #0072B2;
-  --rest: #BDBDBD;
+  /* The page's only data colors, set here once and read by story.js.
+     Okabe-Ito colorblind-safe palette (as recommended in Wilke, Fundamentals of Data Visualization).
+     China is the strongest accent; every other supplier is gray.
+     Fill = marks. Text = a darker shade of the same hue, at least 4.5:1 on the paper. */
+  --china: #D55E00;    --china-text: #B34A00;    /* vermillion; text 5.2:1 */
+  --vietnam: #0072B2;  --vietnam-text: #0072B2;  /* blue; 5.0:1 */
+  --mexico: #009E73;   --mexico-text: #007A59;   /* bluish green; text 5.1:1 */
+  --taiwan: #CC79A7;   --taiwan-text: #993D8A;   /* reddish purple, the Okabe-Ito value; lighter than China so China stays strongest; text 5.9:1.
+                                                   validate_palette.js (dataviz skill): CVD worst pair Taiwan-Mexico deutan dE 7.6, legal because every country is labeled by name */
+  --rest: #BDBDBD;     --rest-pick: #8C8C8C;     /* everyone else; a darker gray for a picked gray supplier */
   --serif: "Source Serif 4", Georgia, serif;
   --sans: "Libre Franklin", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --num: "Libre Franklin Tab", "Libre Franklin", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -103,7 +110,7 @@ noscript { position: fixed; left: 5vw; top: 45vh; font: 20px Georgia, serif; col
 .halo { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
 
 /* numbers sit on tabular figures */
-.axis, .rb-detail, .d2-val, .d4-end, .d4-read { font-family: var(--num); }
+.axis, .rb-detail, .d2-val, .d4-end, .d4-read, .lead-end { font-family: var(--num); }
 
 /* D1 */
 .d1-name { font-size: 18px; fill: var(--ink); }
@@ -124,7 +131,7 @@ noscript { position: fixed; left: 5vw; top: 45vh; font: 20px Georgia, serif; col
 .d2-val { font-size: 18px; fill: var(--ink-2); }
 .d2-val.now { fill: var(--ink); font-weight: 600; }
 .d2-caption { font-family: var(--serif); font-size: 23px; }
-.d2-ghost { fill: var(--blue); fill-opacity: 0.16; stroke: var(--blue); stroke-width: 1; }
+.d2-ghost { fill: var(--taiwan); fill-opacity: 0.18; stroke: var(--taiwan-text); stroke-width: 1; }
 
 /* D4 */
 .tab { cursor: pointer; outline: none; }
@@ -175,3 +182,18 @@ noscript { position: fixed; left: 5vw; top: 45vh; font: 20px Georgia, serif; col
 .cl-val.soft { font-weight: 400; fill: var(--ink-2); }
 .cl-read { font-family: var(--serif); font-size: 21px; }
 .policy-label .pd { font-weight: 600; fill: var(--ink-2); }
+
+/* country names inside labels keep the label's weight */
+.cn { font-weight: inherit; }
+.rb-label .rk { fill: var(--ink-2); }
+.d4-end .v { fill: var(--ink-2); }
+.d4-end.china .v { fill: var(--ink); }
+.cmp-line { stroke-width: 2; stroke-opacity: 0.85; }
+
+/* LEAD */
+.lead-name { font-size: 20px; }
+.lead-end { font-size: 18px; font-weight: 600; }
+.lead-end .v { fill: var(--ink); }
+.lead-year { font-family: var(--serif); font-weight: 600; font-size: 44px; fill: var(--rest); }
+.lead-cell rect.unrevealed { stroke: var(--rule); stroke-width: 1; }
+.lead-cell { cursor: default; }
