@@ -1,0 +1,177 @@
+/* Beyond China: story page. Group 02, ISOM-575.
+   Two typefaces, three data colors, no decoration. */
+
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("fonts/source-serif-4-latin-400-normal.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: block;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("fonts/source-serif-4-latin-600-normal.woff2") format("woff2");
+  font-weight: 600; font-style: normal; font-display: block;
+}
+@font-face {
+  font-family: "Libre Franklin";
+  src: url("fonts/libre-franklin-latin-400-normal.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: block;
+}
+@font-face {
+  font-family: "Libre Franklin";
+  src: url("fonts/libre-franklin-latin-500-normal.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: block;
+}
+@font-face {
+  font-family: "Libre Franklin";
+  src: url("fonts/libre-franklin-latin-600-normal.woff2") format("woff2");
+  font-weight: 600; font-style: normal; font-display: block;
+}
+
+/* Libre Franklin has no tabular figures. "Libre Franklin Tab" is the same face with the ten
+   digits set on one width (built by qa/story/fonttools/make_tabular.py, OFL 1.1). */
+@font-face {
+  font-family: "Libre Franklin Tab";
+  src: url("fonts/libre-franklin-tab-latin-400-normal.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: block;
+}
+@font-face {
+  font-family: "Libre Franklin Tab";
+  src: url("fonts/libre-franklin-tab-latin-600-normal.woff2") format("woff2");
+  font-weight: 600; font-style: normal; font-display: block;
+}
+
+:root {
+  --paper: #FBFAF7;
+  --ink: #1A1A1A;
+  --ink-2: #5C5C5C;
+  --rule: #D9D9D9;
+  --china: #D55E00;
+  --blue: #0072B2;
+  --rest: #BDBDBD;
+  --serif: "Source Serif 4", Georgia, serif;
+  --sans: "Libre Franklin", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --num: "Libre Franklin Tab", "Libre Franklin", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+#stage {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  background: var(--paper);
+  font-family: var(--sans);
+  font-size: 18px;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  fill: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+noscript { position: fixed; left: 5vw; top: 45vh; font: 20px Georgia, serif; color: #1A1A1A; }
+
+/* page furniture */
+.kicker { font-size: 18px; fill: var(--ink-2); }
+.kicker .count { font-weight: 600; }
+.headline { font-family: var(--serif); font-weight: 600; font-size: 35px; letter-spacing: -0.003em; }
+.dek { font-size: 19px; fill: var(--ink-2); }
+.source { font-size: 18px; fill: var(--ink-2); }
+
+.nav { cursor: pointer; outline: none; }
+.nav text { font-size: 18px; font-weight: 500; fill: var(--ink); }
+.nav .hit { fill: transparent; }
+.nav .under { stroke: var(--ink); stroke-width: 1; }
+.nav:hover .under, .nav:focus-visible .under { stroke-width: 2.5; }
+.nav.off { cursor: default; }
+.nav.off text { fill: var(--rest); }
+.nav.off .under { stroke: none; }
+
+/* shared marks */
+.rule { stroke: var(--rule); stroke-width: 1; fill: none; shape-rendering: crispEdges; }
+.leader { stroke: #8C8C8C; stroke-width: 1; fill: none; }
+.note { font-size: 18px; fill: var(--ink-2); }
+.strong { font-weight: 600; }
+.axis { font-size: 18px; fill: var(--ink-2); }
+.halo { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+
+/* numbers sit on tabular figures */
+.axis, .rb-detail, .d2-val, .d4-end, .d4-read { font-family: var(--num); }
+
+/* D1 */
+.d1-name { font-size: 18px; fill: var(--ink); }
+.d1-count { font-size: 30px; font-weight: 600; }
+.d1-year { font-family: var(--serif); font-weight: 600; font-size: 104px; letter-spacing: -0.01em; fill: var(--rest); }
+.d1-line { font-family: var(--serif); font-size: 30px; }
+.d1-ghost { fill: none; stroke: var(--china); stroke-width: 1; }
+
+/* ribbon */
+.rb-label { font-size: 18px; }
+.rb-label .v { font-weight: 600; }
+.rb-detail { font-size: 18px; font-weight: 600; }
+.ribbon { cursor: default; }
+
+/* D2 */
+.d2-cat { font-size: 20px; }
+.d2-sub { font-size: 18px; fill: var(--ink-2); }
+.d2-val { font-size: 18px; fill: var(--ink-2); }
+.d2-val.now { fill: var(--ink); font-weight: 600; }
+.d2-caption { font-family: var(--serif); font-size: 23px; }
+.d2-ghost { fill: var(--blue); fill-opacity: 0.16; stroke: var(--blue); stroke-width: 1; }
+
+/* D4 */
+.tab { cursor: pointer; outline: none; }
+.tab text { font-size: 18px; fill: var(--ink-2); }
+.tab .hit { fill: transparent; }
+.tab .under { stroke: none; }
+.tab:hover text, .tab:focus-visible text { fill: var(--ink); }
+.tab.on text { fill: var(--ink); font-weight: 600; }
+.tab.on .under { stroke: var(--ink); stroke-width: 2; }
+.d4-end { font-size: 18px; fill: var(--ink-2); }
+.d4-end.china { fill: var(--ink); font-weight: 600; }
+.d4-read { font-size: 18px; fill: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* progress squares and the first-step hint */
+.prog .cell { cursor: pointer; outline: none; }
+.prog .hit { fill: transparent; }
+.prog .sq { fill: var(--rule); }
+.prog .sq.done { fill: #8C8C8C; }
+.prog .sq.on { fill: var(--ink); }
+.prog .cell:hover .sq, .prog .cell:focus-visible .sq { stroke: var(--ink); stroke-width: 1; }
+.hint { font-size: 16px; fill: var(--ink-2); }
+
+/* policy dates: thin, gray, timing only */
+.policy-line { stroke: #8C8C8C; stroke-width: 1; stroke-dasharray: 2 3; fill: none; shape-rendering: crispEdges; }
+.policy-label { font-size: 16px; fill: var(--ink-2); }
+
+/* WHY */
+.why-share { font-family: var(--num); font-size: 18px; fill: var(--ink-2); }
+.why-share.strong { fill: var(--ink); font-weight: 600; }
+.why-lab { font-size: 18px; fill: var(--ink); }
+.why-lab .v { font-family: var(--num); fill: var(--ink-2); }
+.why-cap { font-family: var(--serif); font-size: 21px; }
+.layer.why .hit { cursor: default; }
+
+/* D2 context and outside estimate */
+.d2-ctx { font-size: 18px; fill: var(--ink-2); }
+
+/* CLOSE */
+.cl-name { font-size: 20px; font-weight: 600; }
+.cl-bar-label { font-size: 18px; fill: var(--ink-2); }
+.cl-track { fill: var(--rule); fill-opacity: 0.38; }
+.cl-ghost { stroke: var(--china); stroke-width: 1; fill: none; }
+.cl-val { font-family: var(--num); font-size: 18px; font-weight: 600; }
+.cl-val.soft { font-weight: 400; fill: var(--ink-2); }
+.cl-read { font-family: var(--serif); font-size: 21px; }
+.policy-label .pd { font-weight: 600; fill: var(--ink-2); }
