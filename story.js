@@ -208,7 +208,13 @@
       n = wrap(headline, htext, hi, 43);
     }
     dek.attr("y", 100 + (n - 1) * 43 + 36);
-    wrap(dek, (state.landing && state.landing.step === st.id && state.landing.dek) || st.dek, 1152, 26);
+    var dtext = (state.landing && state.landing.step === st.id && state.landing.dek) || st.dek;
+    if (wrap(dek, dtext, 1152, 26) === 2) {
+      /* same for a two-line dek: no last line of one stray word (Dec 4 readability review) */
+      var dlo = 500, dhi = 1152;
+      while (dhi - dlo > 8) { var dmid = (dlo + dhi) / 2; if (wrap(dek, dtext, dmid, 26) > 2) dlo = dmid; else dhi = dmid; }
+      wrap(dek, dtext, dhi, 26);
+    }
     source.attr("y", 698 - (st.source.length - 1) * 24);
     lines(source, st.source, 24);
     prog.selectAll(".sq").classed("on", function (s2, j) { return j === i; }).classed("done", function (s2, j) { return j < i; });
@@ -950,7 +956,7 @@
           for (var k = 0; k < rr; k++) if (rows[k] && rows[k].some(function (iv) { return o.x > iv[0] - 6 && o.x < iv[1] + 6; })) return true;
           return false;
         }
-        while (blocked(r)) r++;
+        while (blocked(r) && r < 6) r++;   /* the cap: a label that flips left must never hang the page */
         (rows[r] = rows[r] || []).push([a, b]);
         o.ly = ROW0 + r * ROWSTEP;
         t.attr("x", start ? o.x + 6 : o.x - 6).attr("text-anchor", start ? "start" : "end").attr("y", o.ly);
