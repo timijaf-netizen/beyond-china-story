@@ -949,14 +949,25 @@
       marks.sort(function (a, b) { return b.x - a.x; }).forEach(function (o) {
         var t = policy.append("text").attr("class", "policy-label").text(o.e.label);
         var w = t.node().getComputedTextLength();
-        var start = o.x + 6 + w <= RIGHT;
-        var a = start ? o.x + 6 : o.x - 6 - w, b = a + w, r = 0;
-        function blocked(rr) {
-          if (rows[rr] && rows[rr].some(function (iv) { return a < iv[1] + 18 && b > iv[0] - 18; })) return true;
-          for (var k = 0; k < rr; k++) if (rows[k] && rows[k].some(function (iv) { return o.x > iv[0] - 6 && o.x < iv[1] + 6; })) return true;
-          return false;
+        /* Candidates, lowest row first, right of the line before left of it. A label is blocked where it
+           would touch a label in its row, where its own line would cut a label in a lower row, or where
+           the line of a label already placed in a higher row would cut it (Dec 4: the May 2025 line ran
+           through "Feb 2025: added tariffs on China"). */
+        var fitsR = o.x + 6 + w <= RIGHT, fitsL = o.x - 6 - w >= PX0 - 10;
+        var start = fitsR, a = start ? o.x + 6 : o.x - 6 - w, b = a + w, r = 0, found = false;
+        function blocked(rr, aa, bb) {   /* 0 free, 1 touches a label in the row, 2 own line cuts a lower label, 3 cut by a higher line */
+          if (rows[rr] && rows[rr].some(function (iv) { return aa < iv[1] + 18 && bb > iv[0] - 18; })) return 1;
+          for (var k = 0; k < rr; k++) if (rows[k] && rows[k].some(function (iv) { return o.x > iv[0] - 6 && o.x < iv[1] + 6; })) return 2;
+          return marks.some(function (q) { return q !== o && q.row > rr && q.x > aa - 6 && q.x < bb + 6; }) ? 3 : 0;
         }
-        while (blocked(r) && r < 6) r++;   /* the cap: a label that flips left must never hang the page */
+        for (var rr = 0; rr < 6 && !found; rr++) {
+          var why = fitsR ? blocked(rr, o.x + 6, o.x + 6 + w) : 3;
+          if (why === 0) { found = true; r = rr; start = true; }
+          /* the left side only where the right side does not fit or a higher line would cut it */
+          else if (why === 3 && fitsL && blocked(rr, o.x - 6 - w, o.x - 6) === 0) { found = true; r = rr; start = false; }
+        }
+        a = start ? o.x + 6 : o.x - 6 - w; b = a + w;
+        o.row = r;
         (rows[r] = rows[r] || []).push([a, b]);
         o.ly = ROW0 + r * ROWSTEP;
         t.attr("x", start ? o.x + 6 : o.x - 6).attr("text-anchor", start ? "start" : "end").attr("y", o.ly);
