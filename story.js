@@ -164,8 +164,8 @@
       xs.push(x); x += SQ;
     });
     var x0 = xRight - x;
-    /* out of the tab order, so a stray Tab and Enter during the talk cannot jump the show */
-    var cell = prog.selectAll("g").data(S.steps).join("g").attr("class", "cell").attr("role", "button").attr("tabindex", -1)
+    /* reachable by Tab, with a visible focus ring */
+    var cell = prog.selectAll("g").data(S.steps).join("g").attr("class", "cell").attr("role", "button").attr("tabindex", 0)
       .attr("aria-label", function (st, i) { return "Go to step " + (i + 1) + ": " + st.name; });
     cell.append("rect").attr("class", "hit").attr("x", function (st, i) { return x0 + xs[i] - 3; }).attr("y", 28)
       .attr("width", SQ + 6).attr("height", 30);
@@ -173,7 +173,7 @@
       .attr("width", SQ).attr("height", SQ);
     cell.append("title").text(function (st, i) { return (i + 1) + ". " + st.name; });
     cell.on("click", function (ev, st) { go(S.steps.indexOf(st)); })
-      .on("keydown", function (ev, st) { if (ev.key === "Enter") { ev.preventDefault(); ev.stopPropagation(); go(S.steps.indexOf(st)); } });
+      .on("keydown", function (ev, st) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); go(S.steps.indexOf(st)); } });
     hint.attr("x", x0 - 24);
   }
 
@@ -186,7 +186,7 @@
     g.append("rect").attr("class", "hit").attr("x", xRight - w - 12).attr("y", 26).attr("width", w + 24).attr("height", 44);
     g.on("click", function () { fn(); });
     g.on("keydown", function (ev) {
-      if (ev.key === "Enter") { ev.preventDefault(); ev.stopPropagation(); fn(); }
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); fn(); }
     });
     return g;
   }
@@ -208,7 +208,7 @@
       n = wrap(headline, htext, hi, 43);
     }
     dek.attr("y", 100 + (n - 1) * 43 + 36);
-    wrap(dek, st.dek, 1152, 26);
+    wrap(dek, (st.id === "ribbon" && state.supplierDek) || st.dek, 1152, 26);
     source.attr("y", 698 - (st.source.length - 1) * 24);
     lines(source, st.source, 24);
     prog.selectAll(".sq").classed("on", function (s2, j) { return j === i; }).classed("done", function (s2, j) { return j < i; });
@@ -334,7 +334,7 @@
     }
 
     function closing(on, instant, delay) {
-      var t = instant ? 0 : 400;
+      var t = instant ? 0 : 300;
       var top = topOf(d.china_start);
       ghost.attr("x", gx(0) - 6).attr("y", top - 6).attr("width", colW + 12).attr("height", BASE - top + 12);
       ghostTag.attr("x", gx(0) - 6).attr("y", top - 16).text(d.labels[d.years[0]][names[0]] + " in " + d.years[0]);
@@ -367,7 +367,7 @@
         closing(false, true);
         var t = run(token);
         closing(true, false, t);
-        return t + 400;
+        return t + 300;
       }
     };
   })();
@@ -678,7 +678,7 @@
       var strong = function (o) { return hover ? o.p.name === hover : (o.p.name === "China" || o.p.name === state.highlight); };
       leftLabels.sel.select("text").classed("strong", strong);
       right.sel.select("text").classed("strong", strong);
-      missNote.text(state.miss ? state.miss + " is not one of these nine suppliers." : "");
+      missNote.text("");
     }
 
     ribbons.on("mouseenter", function (ev, p) {
@@ -912,7 +912,7 @@
     });
     tab.on("click", function (ev, c) { setCat(d.cats.indexOf(c), true); })
       .on("keydown", function (ev, c) {
-        if (ev.key === "Enter") { ev.preventDefault(); ev.stopPropagation(); setCat(d.cats.indexOf(c), true); }
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); setCat(d.cats.indexOf(c), true); }
       });
 
     var grid = g.append("g");
@@ -1217,6 +1217,11 @@
     hint.interrupt().attr("opacity", i === 0 && !state.moved ? 1 : 0);
     showLayer(st.chart, !from || from.chart === st.chart || instant);
     state.from = instant || !from ? null : from.id;
+    if (!instant) {
+      /* a step reached by Next, Back or a square: the address names it, so a copied link reopens it */
+      state.highlight = null; state.supplierDek = null;
+      try { window.history.replaceState(null, "", "#step-" + st.id); } catch (e) { /* file:// in some browsers */ }
+    }
     begin(st, state.from, !!instant);
     svg.attr("data-step", st.id);
   }
@@ -1245,10 +1250,10 @@
   function fromHash() {
     var h = "";
     try { h = decodeURIComponent(window.location.hash.replace(/^#/, "")).trim(); } catch (e) { h = ""; }
+    state.highlight = null; state.miss = null; state.supplierDek = null;
     if (!h) return false;
     var key = h.toLowerCase();
-    state.highlight = null; state.miss = null;
-    /* #step-<id> opens any step directly, for rehearsal and screenshots */
+    /* #step-<id> opens any step directly, for rehearsal and screenshots; an unknown id opens step 1 */
     if (key.indexOf("step-") === 0) {
       go(Math.max(0, indexOfStep(key.slice(5))), true);
       /* ?play=1 plays the step's entrance after a #step- link (rehearsal, and motion tests) */
@@ -1256,8 +1261,12 @@
       return true;
     }
     if (key === "taiwan") { go(indexOfStep("d2-cats"), true); return true; }
-    var hit = S.ribbon.partners.filter(function (p) { return p.name.toLowerCase() === key; })[0];
-    if (hit) state.highlight = hit.name; else state.miss = h;
+    /* the dashboard links every supplier here. A supplier on the ribbon is picked out on it; any other
+       supplier opens the ribbon with its own two shares in the dek. Unknown names open step 1. */
+    var name = Object.keys(S.ribbon.suppliers).filter(function (n) { return n.toLowerCase() === key; })[0];
+    if (!name) { go(0, true); return true; }
+    var sup = S.ribbon.suppliers[name];
+    if (sup.on_chart) state.highlight = name; else state.supplierDek = sup.dek;
     go(indexOfStep("ribbon"), true);
     return true;
   }
@@ -1271,7 +1280,7 @@
   }
 
   window.addEventListener("keydown", function (ev) {
-    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (!started || ev.metaKey || ev.ctrlKey || ev.altKey) return;   /* keys wait until the page has drawn */
     var k = ev.key;
     if (k === "ArrowRight" || k === " " || k === "Spacebar" || k === "PageDown") { ev.preventDefault(); next(); }
     else if (k === "ArrowLeft" || k === "PageUp") { ev.preventDefault(); back(); }
@@ -1282,7 +1291,8 @@
       ev.preventDefault(); D4.setCat(Number(k) - 1, true);
     }
   });
-  window.addEventListener("hashchange", fromHash);
+  /* a cleared hash goes back to the first screen */
+  window.addEventListener("hashchange", function () { if (started && !fromHash()) go(0, true); });
 
   /* wait for the bundled fonts so text can be measured, but never hang on them */
   var started = false;

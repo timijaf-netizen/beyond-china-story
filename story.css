@@ -203,3 +203,7 @@ noscript { position: fixed; left: 5vw; top: 45vh; font: 20px Georgia, serif; col
 .lead-year { font-family: var(--serif); font-weight: 600; font-size: 44px; fill: #8C8C8C; }
 .lead-cell rect.unrevealed { stroke: var(--rule); stroke-width: 1; }
 .lead-cell { cursor: default; }
+
+/* keyboard focus: a clear 2px ring on the progress squares, a darker label on the tabs */
+.prog .cell:focus-visible .sq { stroke: var(--ink); stroke-width: 2; }
+.tab:focus-visible .under { stroke: var(--ink-2); stroke-width: 2; }
