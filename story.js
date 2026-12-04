@@ -208,7 +208,7 @@
       n = wrap(headline, htext, hi, 43);
     }
     dek.attr("y", 100 + (n - 1) * 43 + 36);
-    wrap(dek, (st.id === "ribbon" && state.supplierDek) || st.dek, 1152, 26);
+    wrap(dek, (state.landing && state.landing.step === st.id && state.landing.dek) || st.dek, 1152, 26);
     source.attr("y", 698 - (st.source.length - 1) * 24);
     lines(source, st.source, 24);
     prog.selectAll(".sq").classed("on", function (s2, j) { return j === i; }).classed("done", function (s2, j) { return j < i; });
@@ -1219,7 +1219,7 @@
     state.from = instant || !from ? null : from.id;
     if (!instant) {
       /* a step reached by Next, Back or a square: the address names it, so a copied link reopens it */
-      state.highlight = null; state.supplierDek = null;
+      state.highlight = null; state.landing = null;
       try { window.history.replaceState(null, "", "#step-" + st.id); } catch (e) { /* file:// in some browsers */ }
     }
     begin(st, state.from, !!instant);
@@ -1250,7 +1250,7 @@
   function fromHash() {
     var h = "";
     try { h = decodeURIComponent(window.location.hash.replace(/^#/, "")).trim(); } catch (e) { h = ""; }
-    state.highlight = null; state.miss = null; state.supplierDek = null;
+    state.highlight = null; state.miss = null; state.landing = null;
     if (!h) return false;
     var key = h.toLowerCase();
     /* #step-<id> opens any step directly, for rehearsal and screenshots; an unknown id opens step 1 */
@@ -1260,14 +1260,14 @@
       if (/[?&]play=1(&|$)/.test(window.location.search || "")) replay();
       return true;
     }
-    if (key === "taiwan") { go(indexOfStep("d2-cats"), true); return true; }
-    /* the dashboard links every supplier here. A supplier on the ribbon is picked out on it; any other
-       supplier opens the ribbon with its own two shares in the dek. Unknown names open step 1. */
+    /* the dashboard links every supplier here. Each lands with its own two shares in the dek: Taiwan on its
+       own step, a ribbon supplier picked out on the ribbon, any other on the ribbon. Unknown names open step 1. */
     var name = Object.keys(S.ribbon.suppliers).filter(function (n) { return n.toLowerCase() === key; })[0];
     if (!name) { go(0, true); return true; }
-    var sup = S.ribbon.suppliers[name];
-    if (sup.on_chart) state.highlight = name; else state.supplierDek = sup.dek;
-    go(indexOfStep("ribbon"), true);
+    var sup = S.ribbon.suppliers[name], target = sup.step || "ribbon";
+    if (sup.on_chart && target === "ribbon") state.highlight = name;
+    state.landing = { step: target, dek: sup.dek };
+    go(indexOfStep(target), true);
     return true;
   }
 
@@ -1296,7 +1296,8 @@
 
   /* wait for the bundled fonts so text can be measured, but never hang on them */
   var started = false;
-  function once() { if (!started) { started = true; start(); } }
+  var fontsLate = false;
+  function once() { if (!started) { started = true; fontsLate = document.fonts && document.fonts.status !== "loaded"; start(); } }
   if (document.fonts && document.fonts.load) {
     Promise.all([
       document.fonts.load("600 35px 'Source Serif 4'"), document.fonts.load("400 23px 'Source Serif 4'"),
@@ -1304,6 +1305,9 @@
       document.fonts.load("600 18px 'Libre Franklin'"),
       document.fonts.load("400 18px 'Libre Franklin Tab'"), document.fonts.load("600 18px 'Libre Franklin Tab'")
     ]).then(once, once);
-    window.setTimeout(once, 1500);
+    window.setTimeout(once, 400);
+    /* text is always visible (font-display: swap); if the bundled fonts arrive after the first draw,
+       redraw the current screen so every measured label uses them */
+    document.fonts.ready.then(function () { if (started && fontsLate && state.step >= 0) { fontsLate = false; go(state.step, true); } });
   } else { once(); }
 })();
