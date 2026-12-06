@@ -507,7 +507,7 @@
       t.append("tspan").attr("class", "v").attr("x", t.attr("x")).attr("dy", 23).text(val);
     }
     var c0 = d.china[0], c1 = d.china[n - 1], t0 = d.total[0], t1 = d.total[n - 1];
-    endLabel(0, "end", (y(t0) + y(c0)) / 2, "All others", L.rest0);
+    endLabel(0, "end", (y(t0) + y(c0)) / 2, "All other suppliers", L.rest0);
     endLabel(0, "end", (y(c0) + BASE) / 2, "China", L.china0);
     endLabel(n - 1, "start", (y(t1) + y(c1)) / 2, "All other suppliers", L.rest1, true);
     endLabel(n - 1, "start", (y(c1) + BASE) / 2, "China", L.china1, true);
